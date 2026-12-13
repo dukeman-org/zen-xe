@@ -200,12 +200,20 @@ cert_der() {
 	local t; t=$(mktemp); openssl x509 -inform PEM -in "$1" -outform DER -out "$t" 2>/dev/null && echo "$t"
 }
 
-mok_enrolled() { mokutil --test-key "$1" 2>&1 | grep -q 'already enrolled'; }   # mokutil answers on stderr, exit 1
+# mokutil answers on stderr and exits 1 even for an enrolled key, so its output is read before
+# grep (piped, install.sh's pipefail made this always false). As root it calls a key the kernel
+# already trusts "already in the built-in trusted keyring".
+mok_enrolled() {
+	local out; out=$(mokutil --test-key "$1" 2>&1)
+	grep -qE 'already (enrolled|in the built-in trusted keyring)' <<<"$out"
+}
 # mok_pending DER: the certificate waits in MokNew for MokManager (mokutil --test-key calls that
 # "already enrolled" too, but it is trusted only after the blue screen at the next boot)
 mok_pending() {
 	local fp; fp=$(openssl x509 -inform DER -in "$1" -noout -fingerprint -sha1 2>/dev/null | sed 's/^[^=]*=//')
-	[[ -n $fp ]] && mokutil --list-new 2>/dev/null | grep -qiF "$fp"
+	[[ -n $fp ]] || return 1
+	local new; new=$(mokutil --list-new 2>/dev/null)
+	grep -qiF "$fp" <<<"$new"
 }
 
 # ---- the running override -------------------------------------------------------------
