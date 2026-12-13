@@ -41,3 +41,10 @@ sha256 (unstripped drivers/gpu/drm/xe/xe.ko in series-work/7.3):
 Latest 7.3 stable at kernel.org; Arch still ships 7.2.15 (nothing newer in core-testing). Both
 patches apply to the v7.3.4 files (intel_cx0_phy.c, intel_tc.c, intel_tc.h from the stable tree)
 with patch -p1: 0001 hunks 2 and 3 at offset +2 lines, 0002 clean. No series change needed.
+
+## v7.3.8 (2026-12-13)
+
+7.3.8 backports `b8c29d1e64a7` (drm/i915/ptl+: Fix TypeC detection for eDP on port B) with
+`899f7dc00739` (TypeC HPD pin for port B) and PPS/dp_aux fixes. Port B is then a TC port when
+`EDP_ON_TYPEC` is set, so 0001 (non-TC ports only) is a no-op. Both patches still apply (the DKMS
+build for 7.3.8-arch1-1 succeeded), but `BUILD_EXCLUSIVE_KERNEL` now stops at 7.3.7.

@@ -44,6 +44,10 @@ if [[ $model != *UX8407AA* ]]; then
 	(( ANY_HW )) || die "this is a '$model', not an ASUS Zenbook Duo UX8407AA; the eDP-2 power fix is untested elsewhere (use --any-hardware to continue)"
 	warn "model '$model': the VRR fixes are generic Panther Lake fixes; the eDP-2 TCSS patch is untested here (xe.zenbook_duo_edp2_tcss=0 turns it off)"
 fi
+if xe_native_fix "$KVER"; then
+	info "Linux $KVER already includes the lower-screen power fix. Use its stock xe driver; no DKMS build needed."
+	exit 0
+fi
 base=$(kernel_base_version "$KVER")
 verge "$base" 7.0.0 || die "kernel $KVER is too old (Panther Lake display needs Linux 7.0 or newer)"
 sdir=$(series_dir_for "$base") || true
@@ -110,6 +114,10 @@ if sb_enabled; then
 		touch "$ZX_STATE/wrote-dkms-conf"
 	fi
 	der=$(cert_der "$cert") || die "cannot read certificate $cert"
+	if [[ $der != "$cert" ]]; then trap 'rm -f -- "$der"' EXIT; fi
+	if [[ ! -t 0 ]] && { mok_pending "$der" || ! mok_enrolled "$der"; }; then
+		die "Secure Boot signing key is not active. If enrollment is pending, reboot and enroll it. Otherwise run sudo mokutil --import with the DER certificate for $cert from a terminal, then reboot and enroll it. No graphics driver was installed."
+	fi
 	if mok_pending "$der"; then
 		info "${C_BOLD}Secure Boot is on and the signing key waits for enrollment.${C_RESET}"
 		info "On the next boot a blue 'MOK management' screen appears: press a key, choose Enroll MOK ->"
@@ -150,7 +158,7 @@ info "building xe for $KVER (fetches a few MB of kernel sources; about a minute)
 if ! dkms install -m "$ZX_NAME" -v "$ZX_VERSION" -k "$KVER"; then
 	log=/var/lib/dkms/$ZX_NAME/$ZX_VERSION/build/make.log
 	[[ -f $log ]] && { echo; echo "--- last lines of $log:"; tail -n 25 "$log"; }
-	die "DKMS build failed; the stock xe stays in use. Nothing else was changed."
+	die "DKMS build failed for $KVER; check the build log above before rebooting."
 fi
 path=$(xe_module_path "$KVER")
 [[ $path == */updates/dkms/* || $path == */extra/* ]] || die "depmod does not select the new module ($path); check /etc/depmod.d"

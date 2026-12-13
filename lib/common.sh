@@ -84,6 +84,17 @@ kernel_base_version() {
 verlt() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1) == "$1" ]]; }
 verge() { ! verlt "$1" "$2"; }
 
+# b8c29d1e64a7: Panther Lake eDP on port B, in mainline since v7.4-rc3 and stable since 7.3.8.
+xe_native_fix() {
+	[[ $1 =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?(-rc([0-9]+))?(-|$) ]] || return 1
+	local major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[4]:-0} rc=${BASH_REMATCH[6]}
+	if ((major == 7 && minor == 3)); then
+		[[ -z $rc ]] && ((patch >= 8))
+		return
+	fi
+	((major > 7 || (major == 7 && (minor > 4 || (minor == 4 && (${rc:-3} >= 3))))))
+}
+
 # Patch series directory for kernel base version $1 (X.Y.Z -> series/X.Y), or "" if none.
 series_dir_for() {   # works from the project dir (dkms/series) and from the DKMS source dir (series)
 	local xy=${1%.*} d
@@ -182,7 +193,10 @@ dkms_signing_files() {
 
 # cert_der CERT -> path of a DER copy (the file itself if already DER)
 cert_der() {
-	if openssl x509 -inform DER -in "$1" -noout 2>/dev/null; then echo "$1"; return; fi
+	if ! grep -q -- "-----BEGIN CERTIFICATE-----" "$1"; then
+		openssl x509 -inform DER -in "$1" -noout 2>/dev/null && echo "$1"
+		return
+	fi
 	local t; t=$(mktemp); openssl x509 -inform PEM -in "$1" -outform DER -out "$t" 2>/dev/null && echo "$t"
 }
 

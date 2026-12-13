@@ -56,6 +56,13 @@ sudo reboot
 Removes the DKMS package, sources, cache and initramfs snippet, and regenerates the initramfs. The Machine
 Owner Key stays (other DKMS modules may use it).
 
+## Which kernels need it
+
+Linux 7.3 already includes the VRR fixes, but stock 7.3.0-7.3.7 still needs the lower-screen
+power workaround. Stable 7.3.8 and mainline 7.4-rc3 include `b8c29d1e64a7`, which fixes eDP
+Type-C detection on Panther Lake port B. Use stock xe on those newer kernels; the installer skips the DKMS
+build without removing existing overrides for older kernels.
+
 ## How it works
 
 * `install.sh` registers `dkms/` as the DKMS package **zen-xe** and builds it for the running kernel.
