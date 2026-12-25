@@ -151,7 +151,12 @@ for old in $(dkms status -m "$ZX_NAME" 2>/dev/null | sed -n "s|^$ZX_NAME/\([^,:]
 done
 (( KEEP_CACHE )) || rm -rf "$ZX_CACHE"
 rm -rf "$ZX_SRC"; install -d "$ZX_SRC"
-cp -a "$ZX_ROOT/dkms/." "$ZX_ROOT/lib" "$ZX_ROOT/VERSION" "$ZX_SRC/"
+# DKMS builds as root on future kernel updates. Keep its copy root-owned and
+# strip group/other write bits even when installing from a shared checkout.
+(
+	umask 022
+	cp -R "$ZX_ROOT/dkms/." "$ZX_ROOT/lib" "$ZX_ROOT/VERSION" "$ZX_SRC/"
+)
 sed -i "s/@VERSION@/$ZX_VERSION/" "$ZX_SRC/dkms.conf"
 dkms add -m "$ZX_NAME" -v "$ZX_VERSION" >/dev/null
 info "building xe for $KVER (fetches a few MB of kernel sources; about a minute)..."
