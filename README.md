@@ -7,15 +7,16 @@ DKMS module: install once, it is rebuilt for every kernel update, and one comman
 
 | | stock kernel 7.0 – 7.2 | with zen-xe |
 |---|---|---|
-| **Bottom screen after powering on with the keyboard on it** | eDP-2 fails to light (`PHY B failed to request refclk`), pipe B times out, the laptop can freeze | works ([drm/xe #9196](https://gitlab.freedesktop.org/drm/xe/kernel/-/issues/9196); fix proposed upstream, not merged yet) |
+| **Bottom screen after powering on with the keyboard on it** | eDP-2 fails to light (`PHY B failed to request refclk`), pipe B times out, the laptop can freeze | works ([drm/xe #9196](https://gitlab.freedesktop.org/drm/xe/kernel/-/issues/9196); fixed upstream in 7.4-rc3 and 7.3.8) |
 | **Variable refresh rate (VRR)** on the OLED panels | panel stuck at minimum refresh, `DSB 0 poll error` floods, `flip_done timed out`; silently never engages with PSR | works (four fixes from Linux 7.3) |
 | Connector detection after resume, shrinker accounting, DC-state writes | minor bugs | three small fixes from 7.3 |
 
-The 7.3 series needs only the bottom-screen fix; everything else is upstream there.
+Linux 7.3.0 – 7.3.7 needs only the bottom-screen fix; everything else is upstream there. From 7.3.8 use
+the stock driver.
 
 ## Supported
 
-* **Distributions:** Ubuntu 26.04 (kernel 7.0, also the 24.04 HWE kernel), Arch Linux (7.2) and
+* **Distributions:** Ubuntu 26.04 (kernel 7.0, also the 24.04 HWE kernel), Arch Linux (up to 7.3.7) and
   Fedora 44 (7.2). That is what the scripts know: apt / pacman / dnf, dracut or initramfs-tools /
   mkinitcpio / dracut, and each distribution's own kernel source tree. Derivatives with the same
   package manager and kernel packages usually work unchanged. Only the Arch path has been run on real
